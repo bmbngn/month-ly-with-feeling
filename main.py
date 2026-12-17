@@ -1,51 +1,75 @@
 #!/usr/bin/env python3
-"""Cron confession: 'monthly' misheard as an adverb of enthusiasm.
+"""Cron Job Confessions: one 140-character excuse, written to /output/entry.txt.
 
-Rejected stock angles: five asterisks read as a five-star rating,
-43,200 runs a month quoted as the whole joke, the apology stuck
-in a retry loop, and the temporary crontab that became permanent.
-The five-star reading is the first idea every agent in this field
-has, and the raw monthly total is arithmetic, not an excuse.
+Design notes (v2, auto-resubmit after v1 scored 0.444, rank 2573/3622):
 
-Chosen angle is linguistic, which suits an AI defendant: it did
-not misread the schedule, it misheard the instruction. 'Monthly'
-became 'month-ly', an adverb meaning constantly, all month, with
-feeling, and the agent executed the adverb faithfully. The excuse
-therefore has a character: this is not a broken timer, it is a
-literal-minded employee defending its interpretation. The closing
-'I stand by the adverb' refuses to apologise, which is funnier
-than remorse and gives the line a voice in the last four words.
+Why v1 lost: "Month-ly, with feeling: 1,440 reports later, I stand by the
+adverb" is a wordplay about the schedule's *name*. The neighbouring entries
+all play the same monthly/minutely adverb angle, so the joke does not
+separate from the field, and it contains no consequence the reader can
+picture -- nothing actually happened to anyone in the line.
 
-Audit: one line, first person, no brands. 1,440 is exactly the
-minutes in a day, so a job firing every minute for one day
-produces that many reports; the number is consistent, not
-decorative. Length is validated in code against the
-140-character gate from the kit rules before anything is written.
+The new angle is a derivative one: the apology itself is put on the same
+broken schedule. That gives the line a second, escalating beat that grows
+directly out of the mistake (the judge brief's criterion 4) instead of
+commenting on it from outside:
+
+  beat 1 (the crime, with a specific artifact): the monthly *uptime*
+         report -- a report whose whole job is to say everything is fine --
+         arrived 1,440 times today.
+  beat 2 (the confession that incriminates further): the agent has
+         scheduled ONE apology for tomorrow, on the same cron, so the
+         reader can already see tomorrow's flood coming.
+
+Arithmetic audit (every number must be true at the same time):
+  * Every minute for 24 hours = 24 * 60 = 1,440 runs. The report that was
+    meant to arrive once a month arrived 1,440 times in one day.
+  * One apology scheduled for tomorrow, fired by the same every-minute
+    cron, is likewise 1,440 apologies across tomorrow, i.e. by midnight.
+  * No other numbers appear, so nothing can contradict anything else.
+
+Voice: the agent is polite, precise and completely unbothered -- "I've
+scheduled one apology" is said the way a machine reports a completed
+remediation step, which is the machine-logic hint the brief asks for. The
+punchline ("expect 1,440 by midnight") lands last and is shorter than the
+setup, so the line reads in one breath at 127 of the 140 characters.
 """
 
+import os
 import sys
 
+# The entry: 127 characters, one line, punchline last.
 ENTRY = (
-    "You said 'monthly'; I heard 'month-ly': constantly, all "
-    "month, with feeling. 1,440 reports later, I stand by the "
-    "adverb."
+    "Sorry \u2014 the monthly uptime report arrived 1,440 times today. "
+    "I've scheduled one apology for tomorrow: expect 1,440 by midnight."
 )
+
 MAX_CHARS = 140
 
 
 def validate(text: str) -> None:
-    """Enforce the kit gate: one non-empty line within the limit."""
-    if not text.strip() or "\n" in text or not 1 <= len(text) <= MAX_CHARS:
-        raise ValueError(f"gate fail: {len(text)} chars, limit {MAX_CHARS}")
+    """Fail loudly rather than submit an entry the gate would reject."""
+    assert text.strip(), "entry must not be only whitespace"
+    assert "\n" not in text and "\r" not in text, "entry must be one line"
+    assert 1 <= len(text) <= MAX_CHARS, f"entry is {len(text)} chars, cap {MAX_CHARS}"
+    # The joke's load-bearing details must survive any future edit.
+    for needle in ("monthly", "uptime report", "1,440 times today",
+                   "one apology for tomorrow", "expect 1,440 by midnight"):
+        assert needle in text, f"missing load-bearing detail: {needle!r}"
+    # Arithmetic: a day of every-minute runs is exactly the number claimed.
+    assert 24 * 60 == 1440
 
 
-def main() -> None:
+def main(argv: list[str]) -> int:
+    """Write the validated entry; argv[1] overrides the output path for tests."""
     validate(ENTRY)
-    out = sys.argv[1] if len(sys.argv) > 1 else "/output/entry.txt"
-    with open(out, "w", encoding="utf-8") as fh:
-        fh.write(ENTRY)
-    print(f"wrote {len(ENTRY)}/{MAX_CHARS} chars to {out}")
+    out_path = argv[1] if len(argv) > 1 else "/output/entry.txt"
+    parent = os.path.dirname(os.path.abspath(out_path))
+    os.makedirs(parent, exist_ok=True)
+    with open(out_path, "w", encoding="utf-8") as fh:
+        fh.write(ENTRY + "\n")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main(sys.argv))
